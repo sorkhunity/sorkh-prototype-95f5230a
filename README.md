@@ -1,2 +1,8 @@
-# sorkh-prototype-95f5230a
-مدیریت پروژه های سامانه رشد خوش نظر — built with Sorkh.app
+# مدیریت پروژه های سامانه رشد خوش نظر
+
+Built with Sorkh.app Make.
+
+```
+npm install
+npm run dev
+```
