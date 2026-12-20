@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { Search, BookOpen, Clock, Sparkles, ArrowRight, Shield, Cpu, Layers, X } from 'lucide-react';
-import { articlesData, Article } from '../data/articles';
+import { articlesData, Article, categoryLabels } from '../data/articles';
 
 export function ArticlesPage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('همه');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeArticle, setActiveArticle] = useState<Article | null>(null);
 
-  const categories = ['همه', 'معماری نرم‌افزار', 'پایگاه داده', 'امنیت سایبری', 'مدیریت پروژه', 'تست و کیفیت', 'کارایی سیستم'];
+  const categories = ['all', 'architecture', 'database', 'security', 'management', 'testing', 'performance'];
 
   const filteredArticles = articlesData.filter(article => {
     const matchesSearch = article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           article.summary.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'همه' || article.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'all' || article.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -23,7 +23,7 @@ export function ArticlesPage() {
       <section className="relative pt-24 pb-16 bg-gradient-to-b from-[#1A1A1A] via-[#1A1A1A] to-[#1A1A1A] border-b border-[#1A1A1A]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C92A2A]/20 border border-[#FF8787]/30 text-[#1A1A1A] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C92A2A]/20 border border-[#FF8787]/30 text-[#FF8787] text-xs font-bold">
               <BookOpen className="w-4 h-4" />
               <span>پایگاه دانش و مقالات تخصصی مهندسی</span>
             </div>
@@ -44,7 +44,7 @@ export function ArticlesPage() {
                 placeholder="جستجو در مقالات، معماری، دیتابیس، امنیت..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-4 pr-12 py-3.5 bg-[#1A1A1A] border border-[#1A1A1A] focus:border-[#FF8787] rounded-xl text-white placeholder-neutral-500 text-sm outline-none transition-all shadow-inner"
+                className="w-full pl-4 pr-12 py-3.5 bg-[#252525] border border-neutral-800 focus:border-[#FF8787] rounded-xl text-white placeholder-neutral-500 text-sm outline-none transition-all shadow-inner"
               />
             </div>
           </div>
@@ -56,29 +56,29 @@ export function ArticlesPage() {
         
         {/* Categories Filter */}
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 no-scrollbar">
-          {categories.map((cat) => (
+          {categories.map((catKey) => (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              key={catKey}
+              onClick={() => setSelectedCategory(catKey)}
               className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                selectedCategory === cat
+                selectedCategory === catKey
                   ? 'bg-[#C92A2A] text-white shadow-md shadow-[#C92A2A]/30'
-                  : 'bg-[#1A1A1A] hover:bg-[#1A1A1A] text-neutral-300 border border-[#1A1A1A]'
+                  : 'bg-[#252525] hover:bg-[#2F2F2F] text-neutral-300 border border-neutral-800'
               }`}
             >
-              {cat}
+              {categoryLabels[catKey]}
             </button>
           ))}
         </div>
 
         {/* Articles Grid */}
         {filteredArticles.length === 0 ? (
-          <div className="text-center py-20 bg-[#1A1A1A] rounded-2xl border border-[#1A1A1A]">
+          <div className="text-center py-20 bg-[#252525] rounded-2xl border border-neutral-800">
             <BookOpen className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
             <h3 className="text-lg font-bold text-white mb-2">مقاله‌ای یافت نشد</h3>
             <p className="text-xs text-neutral-400">لطفاً عبارت جستجوی دیگری را امتحان کنید یا دسته‌بندی را تغییر دهید.</p>
             <button
-              onClick={() => { setSearchQuery(''); setSelectedCategory('همه'); }}
+              onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
               className="mt-4 px-4 py-2 bg-[#C92A2A] text-white text-xs font-medium rounded-xl"
             >
               مشاهده همه مقالات
@@ -90,7 +90,7 @@ export function ArticlesPage() {
               <div 
                 key={article.id}
                 onClick={() => setActiveArticle(article)}
-                className="group bg-[#1A1A1A] rounded-2xl border border-[#1A1A1A] hover:border-[#FF8787]/50 overflow-hidden shadow-lg transition-all duration-300 flex flex-col cursor-pointer"
+                className="group bg-[#252525] rounded-2xl border border-neutral-800 hover:border-[#FF8787]/50 overflow-hidden shadow-lg transition-all duration-300 flex flex-col cursor-pointer"
               >
                 <div className="relative h-48 overflow-hidden">
                   <img 
@@ -98,8 +98,8 @@ export function ArticlesPage() {
                     alt={article.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute top-3 right-3 px-3 py-1 bg-black/70 backdrop-blur-md rounded-lg text-xs font-bold text-[#FF8787] border border-[#1A1A1A]">
-                    {article.category}
+                  <div className="absolute top-3 right-3 px-3 py-1 bg-black/70 backdrop-blur-md rounded-lg text-xs font-bold text-[#FF8787] border border-neutral-800">
+                    {categoryLabels[article.category] || article.category}
                   </div>
                 </div>
 
@@ -123,7 +123,7 @@ export function ArticlesPage() {
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-[#1A1A1A] flex items-center justify-between text-xs">
+                  <div className="pt-4 border-t border-neutral-800 flex items-center justify-between text-xs">
                     <span className="text-neutral-400 font-medium">نویسنده: {article.author}</span>
                     <span className="text-[#C92A2A] font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                       <span>مطالعه کامل</span>
@@ -141,12 +141,12 @@ export function ArticlesPage() {
       {activeArticle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in" onClick={() => setActiveArticle(null)}>
           <div 
-            className="bg-[#1A1A1A] border border-neutral-700 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative shadow-2xl"
+            className="bg-[#252525] border border-neutral-700 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setActiveArticle(null)}
-              className="absolute top-4 left-4 p-2 rounded-xl bg-[#1A1A1A] hover:bg-neutral-700 text-neutral-300 transition-colors"
+              className="absolute top-4 left-4 p-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
               aria-label="بستن"
             >
               <X className="w-5 h-5" />
@@ -154,7 +154,7 @@ export function ArticlesPage() {
 
             <div className="space-y-6">
               <div className="flex items-center gap-3 text-xs">
-                <span className="px-3 py-1 bg-[#C92A2A]/20 text-[#1A1A1A] font-bold rounded-lg">{activeArticle.category}</span>
+                <span className="px-3 py-1 bg-[#C92A2A]/20 text-[#FF8787] font-bold rounded-lg">{categoryLabels[activeArticle.category]}</span>
                 <span className="text-neutral-400">{activeArticle.readTime} مطالعه</span>
                 <span className="text-neutral-400">•</span>
                 <span className="text-neutral-400">{activeArticle.date}</span>
@@ -168,7 +168,7 @@ export function ArticlesPage() {
                 <img src={activeArticle.image} alt={activeArticle.title} className="w-full h-full object-cover" />
               </div>
 
-              <div className="space-y-4 text-neutral-300 text-sm leading-relaxed border-t border-[#1A1A1A] pt-6">
+              <div className="space-y-4 text-neutral-300 text-sm leading-relaxed border-t border-neutral-800 pt-6">
                 <p className="font-semibold text-white text-base">{activeArticle.summary}</p>
                 <p>{activeArticle.content}</p>
                 <p>
@@ -176,7 +176,7 @@ export function ArticlesPage() {
                 </p>
               </div>
 
-              <div className="p-4 bg-[#1A1A1A] rounded-xl border border-[#1A1A1A] flex items-center justify-between text-xs text-neutral-400">
+              <div className="p-4 bg-neutral-800/60 rounded-xl border border-neutral-700 flex items-center justify-between text-xs text-neutral-400">
                 <span>نویسنده مقاله: <strong className="text-white">{activeArticle.author}</strong></span>
                 <span className="text-[#FF8787] font-bold">امتیازی تاثیر: {activeArticle.impactScore}٪</span>
               </div>
@@ -188,3 +188,4 @@ export function ArticlesPage() {
     </div>
   );
 }
+
