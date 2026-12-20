@@ -1,376 +1,254 @@
-// Global database and authentication helper for Sorkh platform
-// Provides db operations and auth management
+// Core DB and Auth wrapper
+import { InMemoryDatabase } from './dbStorage';
 
-interface DbRecord {
+const dbInstance = new InMemoryDatabase();
+
+interface UserProfile {
   id: string;
+  name: string;
+  email: string;
+  role: 'owner' | 'admin' | 'member';
+  status: 'active' | 'suspended';
+  profile: Record<string, any>;
+  plan?: {
+    id: string;
+    name: string;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    updated_at: string;
+  };
+  created_at: string;
+  needsProfile?: boolean;
+}
+
+let currentUser: UserProfile | null = {
+  id: 'usr_owner1',
+  name: 'مدیر کل سیستم',
+  email: 'owner@sorkh.dev',
+  role: 'owner',
+  status: 'active',
+  profile: { companySize: '10-50', preferredService: 'enterprise' },
+  created_at: new Date().toISOString(),
+  plan: { id: 'plan_pro', name: 'حرفه ای', status: 'approved', updated_at: new Date().toISOString() }
+};
+
+let usersList: UserProfile[] = [
+  currentUser,
+  {
+    id: 'usr_member1',
+    name: 'سارا رضایی',
+    email: 'sara@example.com',
+    role: 'member',
+    status: 'active',
+    profile: { companySize: '1-10', preferredService: 'standard' },
+    created_at: new Date().toISOString(),
+    plan: { id: 'plan_starter', name: 'پایه', status: 'approved', updated_at: new Date().toISOString() }
+  }
+];
+
+let purchasesList: Array<{
+  id: string;
+  buyer_id: string;
+  buyer_name: string;
+  planId: string;
+  planName: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  note?: string;
+  created_at: string;
+}> = [
+  {
+    id: 'pur_1',
+    buyer_id: 'usr_member1',
+    buyer_name: 'سارا رضایی',
+    planId: 'plan_starter',
+    planName: 'پایه',
+    amount: 1500000,
+    currency: 'IRT',
+    status: 'approved',
+    created_at: new Date().toISOString()
+  }
+];
+
+let contentList: Array<{
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  mediaPath?: string;
+  status: 'draft' | 'published';
   created_at: string;
   updated_at: string;
-  actor_id?: string;
-  [key: string]: any;
-}
-
-class InMemoryDatabase {
-  private storage: Record<string, DbRecord[]> = {};
-  private subscribers: Record<string, ((rows: DbRecord[]) => void)[]> = {};
-
-  constructor() {
-    // Initialize default collections if needed
-    this.storage['tasks'] = [];
-    this.storage['recommendations'] = [];
-    this.storage['purchases'] = [];
-    this.storage['content'] = [];
+}> = [
+  {
+    id: 'cnt_1',
+    kind: 'text',
+    title: 'راهنمای سریع شروع با پلتفرم',
+    body: 'با ابزارهای پیشرفته ما می‌توانید پروژه‌های تجاری خود را به سادگی مدیریت کنید و بازدهی تیم را افزایش دهید.',
+    status: 'published',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
   }
+];
 
-  private getCollection(name: string): DbRecord[] {
-    if (!this.storage[name]) {
-      this.storage[name] = [];
-    }
-    return this.storage[name];
-  }
+export const db = {
+  list: (collection: string, opts?: any) => dbInstance.list(collection, opts),
+  query: (collection: string, opts?: any) => dbInstance.query(collection, opts),
+  get: (collection: string, id: string) => dbInstance.get(collection, id),
+  insert: (collection: string, data: any) => dbInstance.insert(collection, data),
+  update: (collection: string, id: string, patch: any) => dbInstance.update(collection, id, patch),
+  remove: (collection: string, id: string) => dbInstance.remove(collection, id),
+  subscribe: (collection: string, cb: (rows: any[]) => void) => dbInstance.subscribe(collection, cb)
+};
 
-  private notify(name: string) {
-    if (this.subscribers[name]) {
-      const rows = this.getCollection(name);
-      this.subscribers[name].forEach(cb => cb([...rows]));
-    }
-  }
-
-  async list(collection: string, opts?: { limit?: number; offset?: number; order?: { field: string; dir: 'asc' | 'desc' } }): Promise<DbRecord[]> {
-    let rows = [...this.getCollection(collection)];
-    if (opts?.order) {
-      const { field, dir } = opts.order;
-      rows.sort((a, b) => {
-        if (a[field] < b[field]) return dir === 'asc' ? -1 : 1;
-        if (a[field] > b[field]) return dir === 'asc' ? 1 : -1;
-        return 0;
-      });
-    }
-    if (opts?.limit) {
-      const offset = opts.offset || 0;
-      rows = rows.slice(offset, offset + opts.limit);
-    }
-    return rows;
-  }
-
-  async query(collection: string, opts?: { 
-    limit?: number; 
-    offset?: number; 
-    where?: Record<string, any>; 
-    search?: { q: string; fields: string[] }; 
-    order?: { field: string; dir: 'asc' | 'desc' } 
-  }): Promise<{ rows: DbRecord[]; total: number; limit: number; offset: number }> {
-    let rows = [...this.getCollection(collection)];
-
-    if (opts?.where) {
-      rows = rows.filter(row => {
-        for (const [k, v] of Object.entries(opts.where || {})) {
-          if (row[k] !== v) return false;
-        }
-        return true;
-      });
-    }
-
-    if (opts?.search && opts.search.q) {
-      const q = opts.search.q.toLowerCase().trim();
-      const fields = opts.search.fields;
-      rows = rows.filter(row => {
-        return fields.some(f => {
-          const val = row[f];
-          return val && String(val).toLowerCase().includes(q);
-        });
-      });
-    }
-
-    const total = rows.length;
-
-    if (opts?.order) {
-      const { field, dir } = opts.order;
-      rows.sort((a, b) => {
-        if (a[field] < b[field]) return dir === 'asc' ? -1 : 1;
-        if (a[field] > b[field]) return dir === 'asc' ? 1 : -1;
-        return 0;
-      });
-    }
-
-    const limit = opts?.limit || 50;
-    const offset = opts?.offset || 0;
-    const paginatedRows = rows.slice(offset, offset + limit);
-
-    return { rows: paginatedRows, total, limit, offset };
-  }
-
-  async get(collection: string, id: string): Promise<DbRecord | null> {
-    const rows = this.getCollection(collection);
-    const found = rows.find(r => r.id === id);
-    return found ? { ...found } : null;
-  }
-
-  async insert(collection: string, data: Record<string, any>): Promise<DbRecord> {
-    const rows = this.getCollection(collection);
-    const now = new Date().toISOString();
-    const newRecord: DbRecord = {
-      ...data,
-      id: 'rec_' + Math.random().toString(36).substring(2, 9),
-      created_at: now,
-      updated_at: now,
-    };
-    rows.unshift(newRecord);
-    this.notify(collection);
-    return { ...newRecord };
-  }
-
-  async update(collection: string, id: string, patch: Record<string, any>): Promise<DbRecord> {
-    const rows = this.getCollection(collection);
-    const index = rows.findIndex(r => r.id === id);
-    if (index === -1) {
-      throw new Error(`Record ${id} not found in collection ${collection}`);
-    }
-    const updated: DbRecord = {
-      ...rows[index],
-      ...patch,
-      updated_at: new Date().toISOString(),
-    };
-    rows[index] = updated;
-    this.notify(collection);
-    return { ...updated };
-  }
-
-  async remove(collection: string, id: string): Promise<boolean> {
-    const rows = this.getCollection(collection);
-    const index = rows.findIndex(r => r.id === id);
-    if (index !== -1) {
-      rows.splice(index, 1);
-      this.notify(collection);
-      return true;
-    }
-    return false;
-  }
-
-  subscribe(collection: string, cb: (rows: DbRecord[]) => void): () => void {
-    if (!this.subscribers[collection]) {
-      this.subscribers[collection] = [];
-    }
-    this.subscribers[collection].push(cb);
-    return () => {
-      this.subscribers[collection] = this.subscribers[collection].filter(item => item !== cb);
-    };
-  }
-}
-
-class AuthManager {
-  private currentUser: any = null;
-  private usersList: any[] = [
-    {
-      id: 'usr_owner',
-      name: 'مدیر کل سامانه (سروش)',
-      email: 'owner@sorkh.app',
-      role: 'owner',
-      status: 'active',
-      profile: { goal: 'مدیریت و نظارت جامع مهندسی نرم‌افزار', experience: 'پیشرفته' },
-      plan: { id: 'enterprise', name: 'پلن سازمانی هوشمند', status: 'approved', updated_at: new Date().toISOString() },
-      created_at: new Date().toISOString()
-    }
-  ];
-  private purchasesList: any[] = [];
-  private contentList: any[] = [
-    {
-      id: 'cnt_1',
-      kind: 'text',
-      title: 'راهنمای گام‌به‌گام پیاده‌سازی معماری تمیز (Clean Architecture)',
-      body: 'در این مقاله نحوه جداسازی لایه‌های دامین، اینفراستراکچر و اینترفیس در پروژه‌های بزرگ لاراول و اسپرینگ‌بوت بررسی می‌شود.',
-      status: 'published',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
-  ];
-
-  constructor() {
-    const saved = localStorage.getItem('sorkh_auth_user');
-    if (saved) {
-      try {
-        this.currentUser = JSON.parse(saved);
-      } catch (e) {
-        this.currentUser = null;
-      }
-    }
-  }
-
-  async me() {
+export const auth = {
+  me: async () => {
     return {
-      actorId: this.currentUser ? this.currentUser.id : 'usr_guest',
-      role: this.currentUser ? this.currentUser.role : 'member',
-      user: this.currentUser ? { ...this.currentUser } : null
+      actorId: currentUser ? currentUser.id : null,
+      role: currentUser ? currentUser.role : 'member',
+      user: currentUser
     };
-  }
-
-  async login(credentials: { email: string; password?: string }) {
-    const email = credentials.email.trim().toLowerCase();
-    let found = this.usersList.find(u => u.email.toLowerCase() === email);
-
-    if (!found) {
-      // Auto register for demo convenience if email is valid
-      found = {
-        id: 'usr_' + Math.random().toString(36).substring(2, 9),
-        name: email.split('@')[0],
-        email: email,
-        role: email === 'owner@sorkh.app' ? 'owner' : 'member',
-        status: 'active',
-        profile: { goal: 'توسعه نرم‌افزار چابک', experience: 'متوسط' },
-        plan: null,
-        created_at: new Date().toISOString()
-      };
-      this.usersList.push(found);
+  },
+  login: async ({ email, password }: { email: string; password?: string }) => {
+    if (email === 'owner@sorkh.dev') {
+      currentUser = usersList[0];
+    } else {
+      let found = usersList.find(u => u.email === email);
+      if (!found) {
+        found = {
+          id: 'usr_' + Math.random().toString(36).substring(2, 9),
+          name: email.split('@')[0],
+          email,
+          role: 'member',
+          status: 'active',
+          profile: { companySize: '1-10', preferredService: 'standard' },
+          created_at: new Date().toISOString(),
+          needsProfile: false
+        };
+        usersList.push(found);
+      }
+      currentUser = found;
     }
-
-    this.currentUser = found;
-    localStorage.setItem('sorkh_auth_user', JSON.stringify(found));
-    return { user: { ...found } };
-  }
-
-  async loginWithGoogle() {
-    const googleUser = {
-      id: 'usr_google_' + Math.random().toString(36).substring(2, 9),
-      name: 'کاربر گوگل',
-      email: 'user.google@gmail.com',
+    return { user: currentUser };
+  },
+  logout: async () => {
+    currentUser = null;
+    return true;
+  },
+  register: async ({ name, email, password, profile }: { name: string; email: string; password: string; profile?: any }) => {
+    const existing = usersList.find(u => u.email === email);
+    if (existing) {
+      currentUser = existing;
+      return { user: existing };
+    }
+    const newUser: UserProfile = {
+      id: 'usr_' + Math.random().toString(36).substring(2, 9),
+      name,
+      email,
       role: 'member',
       status: 'active',
-      profile: { goal: 'برنامه‌نویسی فول‌استک', experience: 'حرفه‌ای' },
-      plan: null,
-      created_at: new Date().toISOString()
+      profile: profile || { companySize: '1-10', preferredService: 'standard' },
+      created_at: new Date().toISOString(),
+      needsProfile: false
     };
-    this.usersList.push(googleUser);
-    this.currentUser = googleUser;
-    localStorage.setItem('sorkh_auth_user', JSON.stringify(googleUser));
-    return { user: { ...googleUser } };
-  }
-
-  async register(data: { name: string; email: string; password?: string; profile?: any }) {
-    const newUser = {
-      id: 'usr_' + Math.random().toString(36).substring(2, 9),
-      name: data.name,
-      email: data.email,
-      role: data.email === 'owner@sorkh.app' ? 'owner' : 'member',
-      status: 'active',
-      profile: data.profile || { goal: 'یادگیری و بهبود پروژه', experience: 'متوسط' },
-      plan: null,
-      created_at: new Date().toISOString()
-    };
-    this.usersList.push(newUser);
-    this.currentUser = newUser;
-    localStorage.setItem('sorkh_auth_user', JSON.stringify(newUser));
-    return { user: { ...newUser } };
-  }
-
-  async logout() {
-    this.currentUser = null;
-    localStorage.removeItem('sorkh_auth_user');
-    return true;
-  }
-
-  async updateProfile(patch: { name?: string; profile?: any }) {
-    if (!this.currentUser) throw new Error('Not authenticated');
-    if (patch.name) this.currentUser.name = patch.name;
-    if (patch.profile) this.currentUser.profile = { ...this.currentUser.profile, ...patch.profile };
-    localStorage.setItem('sorkh_auth_user', JSON.stringify(this.currentUser));
-    return { user: { ...this.currentUser } };
-  }
-
-  async listUsers(search?: string) {
+    usersList.push(newUser);
+    currentUser = newUser;
+    return { user: newUser };
+  },
+  loginWithGoogle: async () => {
+    if (!currentUser) {
+      currentUser = usersList[1] || usersList[0];
+    }
+    return { user: currentUser };
+  },
+  updateProfile: async ({ name, profile }: { name?: string; profile?: any }) => {
+    if (!currentUser) throw new Error('Not logged in');
+    if (name) currentUser.name = name;
+    if (profile) currentUser.profile = { ...currentUser.profile, ...profile };
+    currentUser.needsProfile = false;
+    return { user: currentUser };
+  },
+  listUsers: async (search?: string) => {
+    let list = [...usersList];
     if (search) {
       const q = search.toLowerCase();
-      return this.usersList.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+      list = list.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     }
-    return [...this.usersList];
-  }
-
-  async setUserStatus(userId: string, status: 'active' | 'suspended') {
-    const user = this.usersList.find(u => u.id === userId);
-    if (user) {
-      user.status = status;
+    return list;
+  },
+  setUserStatus: async (userId: string, status: 'active' | 'suspended') => {
+    const u = usersList.find(item => item.id === userId);
+    if (u) {
+      u.status = status;
     }
     return true;
-  }
-
-  async purchasePlan(data: { planId: string; planName: string; amount: number; currency: string }) {
-    if (!this.currentUser) throw new Error('Not authenticated');
+  },
+  purchasePlan: async ({ planId, planName, amount, currency }: { planId: string; planName: string; amount: number; currency: string }) => {
+    if (!currentUser) throw new Error('Not logged in');
     const purchase = {
       id: 'pur_' + Math.random().toString(36).substring(2, 9),
-      userId: this.currentUser.id,
-      userName: this.currentUser.name,
-      userEmail: this.currentUser.email,
-      planId: data.planId,
-      planName: data.planName,
-      amount: data.amount,
-      currency: data.currency || 'IRT',
-      status: 'pending',
+      buyer_id: currentUser.id,
+      buyer_name: currentUser.name,
+      planId,
+      planName,
+      amount,
+      currency,
+      status: 'pending' as const,
       created_at: new Date().toISOString()
     };
-    this.purchasesList.unshift(purchase);
+    purchasesList.unshift(purchase);
+    currentUser.plan = { id: planId, name: planName, status: 'pending', updated_at: new Date().toISOString() };
     return purchase;
-  }
-
-  async listPurchases() {
-    return [...this.purchasesList];
-  }
-
-  async reviewPurchase(purchaseId: string, status: 'approved' | 'rejected', note?: string) {
-    const pur = this.purchasesList.find(p => p.id === purchaseId);
-    if (pur) {
-      pur.status = status;
-      pur.note = note;
-      if (status === 'approved') {
-        const u = this.usersList.find(user => user.id === pur.userId);
-        if (u) {
-          u.plan = {
-            id: pur.planId,
-            name: pur.planName,
-            status: 'approved',
-            updated_at: new Date().toISOString()
-          };
-          if (this.currentUser && this.currentUser.id === u.id) {
-            this.currentUser = { ...u };
-            localStorage.setItem('sorkh_auth_user', JSON.stringify(this.currentUser));
-          }
-        }
+  },
+  listPurchases: async () => {
+    if (!currentUser) return [];
+    if (currentUser.role === 'owner') {
+      return purchasesList;
+    }
+    return purchasesList.filter(p => p.buyer_id === currentUser?.id);
+  },
+  reviewPurchase: async (purchaseId: string, status: 'approved' | 'rejected', note?: string) => {
+    const p = purchasesList.find(item => item.id === purchaseId);
+    if (p) {
+      p.status = status;
+      if (note) p.note = note;
+      const targetUser = usersList.find(u => u.id === p.buyer_id);
+      if (targetUser) {
+        targetUser.plan = { id: p.planId, name: p.planName, status, updated_at: new Date().toISOString() };
       }
     }
     return true;
-  }
-
-  async listContent() {
-    return [...this.contentList];
-  }
-
-  async saveContent(data: { id?: string; kind: string; title: string; body: string; mediaPath?: string; status: string }) {
+  },
+  listContent: async () => {
+    if (currentUser && currentUser.role === 'owner') {
+      return contentList;
+    }
+    return contentList.filter(c => c.status === 'published');
+  },
+  saveContent: async (data: any) => {
     if (data.id) {
-      const idx = this.contentList.findIndex(c => c.id === data.id);
+      const idx = contentList.findIndex(c => c.id === data.id);
       if (idx !== -1) {
-        this.contentList[idx] = {
-          ...this.contentList[idx],
-          ...data,
-          updated_at: new Date().toISOString()
-        };
-        return { ...this.contentList[idx] };
+        contentList[idx] = { ...contentList[idx], ...data, updated_at: new Date().toISOString() };
+        return contentList[idx];
       }
     }
-    const newContent = {
+    const newItem = {
       id: 'cnt_' + Math.random().toString(36).substring(2, 9),
       ...data,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    this.contentList.unshift(newContent);
-    return { ...newContent };
-  }
-
-  async deleteContent(contentId: string) {
-    this.contentList = this.contentList.filter(c => c.id !== contentId);
+    contentList.unshift(newItem);
+    return newItem;
+  },
+  deleteContent: async (contentId: string) => {
+    contentList = contentList.filter(c => c.id !== contentId);
     return true;
-  }
-
-  async uploadMedia(file: File) {
+  },
+  uploadMedia: async (file: File) => {
     return {
-      path: '/media/' + file.name,
+      path: '/uploads/' + file.name,
       kind: file.type.startsWith('video') ? 'video' : 'image',
       url: URL.createObjectURL(file),
       name: file.name,
@@ -378,30 +256,4 @@ class AuthManager {
       mimeType: file.type
     };
   }
-}
-
-class AIEngine {
-  async generate(prompt: string): Promise<string> {
-    // Simulate AI response based on prompt context
-    return `پیشنهاد هوش مصنوعی تخصصی برای: "${prompt.substring(0, 40)}..."\n1. پیاده‌سازی لایه کشینگ با Redis برای کاهش بار دیتابیس.\n2. استفاده از پترن Circuit Breaker در ارتباطات میکروسرویس‌ها.\n3. بهینه‌سازی ایندکس‌های پایگاه داده.\n4. افزودن تست‌های یکپارچه‌سازی خودکار.\n5. مانیتورینگ دقیق لاگ‌ها با سرور الک استک.`;
-  }
-}
-
-declare global {
-  interface Window {
-    db: InMemoryDatabase;
-    auth: AuthManager;
-    ai: AIEngine;
-  }
-}
-
-export const db = new InMemoryDatabase();
-export const auth = new AuthManager();
-export const ai = new AIEngine();
-
-// Expose globally for app
-if (typeof window !== 'undefined') {
-  window.db = db;
-  window.auth = auth;
-  window.ai = ai;
-}
+};
