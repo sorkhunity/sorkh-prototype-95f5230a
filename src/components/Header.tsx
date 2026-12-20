@@ -1,3 +1,4 @@
+import OrganizationServices from "./OrganizationServices";
 import React, { useState } from 'react';
 import { 
   Menu, X, User as UserIcon, Shield, Sparkles, 
@@ -163,6 +164,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, setCurrentTab, user 
           </div>
         </div>
       )}
-    </header>
+    <OrganizationServices business={"مدیریت پروژه های سامانه رشد خوش نظر"} />
+</header>
   );
 };
