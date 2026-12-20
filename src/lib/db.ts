@@ -157,7 +157,17 @@ export const auth = {
   },
   loginWithGoogle: async () => {
     if (!currentUser) {
-      currentUser = usersList[1] || usersList[0];
+      currentUser = {
+        id: 'usr_' + Math.random().toString(36).substring(2, 9),
+        name: 'کاربر گوگل',
+        email: 'google.user@example.com',
+        role: 'member',
+        status: 'active',
+        profile: {},
+        created_at: new Date().toISOString(),
+        needsProfile: true
+      };
+      usersList.push(currentUser);
     }
     return { user: currentUser };
   },

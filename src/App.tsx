@@ -12,6 +12,7 @@ import {
 export default function App() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [currentTab, setCurrentTab] = useState<string>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'dashboard' | 'pricing' | 'support' | 'articles'>('landing');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'admin'>('login');
   
@@ -868,7 +869,7 @@ export default function App() {
           }}
         />
       )}
-    <ArticlesPage />
-</div>
+      {currentView === 'articles' && <ArticlesPage />}
+    </div>
   );
 }
