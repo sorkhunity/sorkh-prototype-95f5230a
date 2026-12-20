@@ -3,6 +3,7 @@ import { db, auth } from './lib/db';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ArticlesPage } from './components/ArticlesPage';
+import { LandingPage } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
 import { 
   Sparkles, Terminal, Shield, ArrowRight, CheckCircle2, Cpu, 
@@ -241,9 +242,10 @@ export default function App() {
       <main className="flex-1 bg-[#1A1A1A]">
         {currentTab === 'landing' && (
           <LandingPage
-            onOpenAuth={handleOpenAuth}
-            onNavigateToPricing={() => setCurrentTab('pricing')}
-            onNavigateToDashboard={() => setCurrentTab('dashboard')}
+            setCurrentTab={setCurrentTab}
+            setCurrentView={setCurrentView}
+            setAuthModalOpen={setAuthModalOpen}
+            setAuthModalTab={setAuthModalTab}
           />
         )}
 
