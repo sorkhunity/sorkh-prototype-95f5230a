@@ -668,6 +668,14 @@ export default function App() {
                 مدیریت کاربران ({adminUsers.length})
               </button>
               <button
+                onClick={() => setAdminSubTab('org_requests')}
+                className={`py-3 px-4 text-sm font-bold border-b-2 transition-all ${
+                  adminSubTab === 'org_requests' ? 'border-[#C92A2A] text-white' : 'border-transparent text-neutral-400'
+                }`}
+              >
+                خدمات سازمانی ({orgRequests.length})
+              </button>
+              <button
                 onClick={() => setAdminSubTab('purchases')}
                 className={`py-3 px-4 text-sm font-bold border-b-2 transition-all ${
                   adminSubTab === 'purchases' ? 'border-[#C92A2A] text-white' : 'border-transparent text-neutral-400'
