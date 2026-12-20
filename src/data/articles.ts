@@ -1,87 +1,97 @@
 export interface Article {
   id: string;
   title: string;
-  category: string;
-  readTime: string;
   summary: string;
   content: string;
-  author: string;
+  category: 'architecture' | 'database' | 'security' | 'management' | 'testing' | 'performance';
+  readTime: string;
   date: string;
-  image: string;
+  author: string;
   impactScore: number;
+  image: string;
 }
+
+export const categoryLabels: Record<string, string> = {
+  all: 'همه',
+  architecture: 'معماری نرم‌افزار',
+  database: 'پایگاه داده',
+  security: 'امنیت سایبری',
+  management: 'مدیریت پروژه',
+  testing: 'تست و کیفیت',
+  performance: 'کارایی سیستم',
+};
 
 export const articlesData: Article[] = [
   {
-    id: 'art-1',
-    title: 'معماری مقیاس‌پذیر در میکروسرویس‌ها: الگوهای رایج و تله‌های پنهان',
-    category: 'معماری نرم‌افزار',
+    id: '1',
+    title: 'اصول معماری میکروسرویس‌ها در مقیاس بالا',
+    summary: 'راهنمای جامع طراحی سیستم‌های توزیع‌شده با قابلیت تحمل خطا و مقیاس‌پذیری افقی بالا.',
+    content: 'در این مقاله به بررسی الگوهای CQRS، Event Sourcing و مکانیزم‌های کشینگ توزیع‌شده در معماری‌های کلان می‌پردازیم. مقیاس‌پذیری نیازمند درک عمیق از مرزهای سرویس‌ها و پروتکل‌های ارتباطی است.',
+    category: 'architecture',
     readTime: '۸ دقیقه',
-    summary: 'بررسی جامع الگوهای CQRS، Event Sourcing و نحوه مدیریت تراکنش‌های توزیع‌شده میان سرویس‌های مستقل.',
-    content: 'در سیستم‌های توزیع‌پذیر امروزی، معماری میکروسرویس‌ها به استاندارد اصلی تبدیل شده است. با این حال، حفظ سازگاری داده‌ها و مدیریت خطاهای شبکه چالش‌برانگیز است. در این مقاله به بررسی الگوهای Saga، Two-Phase Commit و کاربرد Event Brokerها در مقیاس میلیون کاربر می‌پردازیم.',
-    author: 'تیم معماری دستیار سرخ',
-    date: '۱۴ فروردین ۱۴۰۴',
-    image: '/__l5e/assets-v1/98d8ffa5-5795-43d1-9483-36cf17ba7406/prototype-tech.jpg',
-    impactScore: 96
+    date: '۱۴۰۳/۱۱/۱۰',
+    author: 'تیم معماری سرخ',
+    impactScore: 94,
+    image: '/__l5e/assets-v1/98d8ffa5-5795-43d1-9483-36cf17ba7406/prototype-tech.jpg'
   },
   {
-    id: 'art-2',
-    title: '۱۰ ترفند طلایی برای بهینه‌سازی کوئری‌های SQL و کاهش بار دیتابیس',
-    category: 'پایگاه داده',
+    id: '2',
+    title: 'بهینه‌سازی و ایندکس‌گذاری پیشرفته در PostgreSQL',
+    summary: 'چگونه با تحلیل کوئری‌ها و ساخت ایندکس‌های ترکیبی سرعت پاسخگویی دیتابیس را تا ۱۰ برابر افزایش دهیم.',
+    content: 'ایندکس‌ها شمشیر دو لبه هستند. در اینجا با B-Tree، GIN، و Partial Indexes آشنا می‌شویم و یاد می‌گیریم چطور از Sequential Scans پرهزینه جلوگیری کنیم.',
+    category: 'database',
     readTime: '۶ دقیقه',
-    summary: 'چگونه با ایندکس‌گذاری هوشمند، پارتیشن‌بندی و استفاده از احراز هویت اتصال، سرعت پاسخگویی دیتابیس را ۵ برابر کنیم.',
-    content: 'کند شدن کوئری‌ها عامل اصلی نارضایتی کاربران در سامانه‌های تجارت الکترونیک است. شناخت Execution Planها، تحلیل Sequential Scanها و بهره‌گیری از ایندکس‌های ترکیبی (Composite Indexes) از الزامات هر توسعه‌دهنده ارشد است.',
-    author: 'واحد زیرساخت',
-    date: '۱۱ فروردین ۱۴۰۴',
-    image: '/__l5e/assets-v1/1976ccb6-1d2e-4dd1-8031-88f332e16f8a/prototype-finance.jpg',
-    impactScore: 92
+    date: '۱۴۰۳/۱۱/۰۵',
+    author: 'متخصص پایگاه داده',
+    impactScore: 89,
+    image: '/__l5e/assets-v1/223c68d9-64db-4c3c-a572-34b853d2ec54/prototype-commerce.jpg'
   },
   {
-    id: 'art-3',
-    title: 'امنیت در برنامه‌های وب مدرن: مقابله با آسیب‌پذیری‌های OWASP Top 10',
-    category: 'امنیت سایبری',
+    id: '3',
+    title: 'راهکارهای نوین امنیت سایبری و مقابله با حملات DDoS',
+    summary: 'حفاظت از زیرساخت ابری و وب‌اپلیکیشن‌ها در برابر تهدیدات مدرن امنیتی و تزریق کدهای مخرب.',
+    content: 'امنیت یک لایه نیست بلکه یک فرآیند مستمر است. از تنظیم Web Application Firewall (WAF) تا مدیریت نشست‌ها و توکن‌های JWT امن.',
+    category: 'security',
     readTime: '۱۰ دقیقه',
-    summary: 'راهنمای گام‌به‌گام ایمن‌سازی APIها، پیشگیری از تزریق SQL، مدیریت توکن‌های JWT و Rate Limiting.',
-    content: 'امنیت لایه دفاعی نهایی سامانه شماست. در این مقاله نحوه پیاده‌سازی مکانیزم‌های دفاعی در برابر حملات DDoS، اعتبارسنجی دقیق ورودی‌ها در لایه Gateway و رمزنگاری داده‌های حساس در حال انتقال و سکون را مرور می‌کنیم.',
-    author: 'تیم امنیت فناوری',
-    date: '۵ فروردین ۱۴۰۴',
-    image: '/__l5e/assets-v1/98d8ffa5-5795-43d1-9483-36cf17ba7406/prototype-tech.jpg',
-    impactScore: 95
+    date: '۱۴۰۳/۱۰/۲۸',
+    author: 'واحد امنیت سرخ',
+    impactScore: 97,
+    image: '/__l5e/assets-v1/223c68d9-64db-4c3c-a572-34b853d2ec54/prototype-commerce.jpg'
   },
   {
-    id: 'art-4',
-    title: 'توسعه چابک (Agile) و نقش هوش مصنوعی در تخمین زمان تسک‌ها',
-    category: 'مدیریت پروژه',
+    id: '4',
+    title: 'متدولوژی‌های چابک و مدیریت تیم‌های مهندسی',
+    summary: 'بهبود بهره‌وری تیم‌های نرم‌افزاری با اسکرام، کانبان و معیارهای سنجش عملکرد کدهای تولیدی.',
+    content: 'مدیریت تیم‌های فنی نیازمند تعادل میان استقلال مهندسان و اهداف تجاری شرکت است. ردیابی سرعت اسپرینت و کاهش جلسات غیرضروری.',
+    category: 'management',
     readTime: '۵ دقیقه',
-    summary: 'چگونه مدل‌های هوش مصنوعی می‌توانند خطاهای انسانی در تخمین زمان اسپرینت‌ها را به حداقل برسانند.',
-    content: 'تخمین نادرست زمان انجام تسک‌ها یکی از ریشه‌های اصلی فرسودگی شغلی برنامه‌نویسان است. دستیار هوشمند سرخ با بررسی سوابق مشابه، زمان‌سنجی دقیق‌تری را پیشنهاد می‌دهد.',
-    author: 'مدیریت محصول',
-    date: '۲۸ اسفند ۱۴۰۳',
-    image: '/__l5e/assets-v1/37676bb5-fabf-42e6-97a0-a98cdbd1de16/prototype-workplace.jpg',
-    impactScore: 89
+    date: '۱۴۰۳/۱۰/۲۰',
+    author: 'مدیر پروژه ارشد',
+    impactScore: 85,
+    image: '/__l5e/assets-v1/223c68d9-64db-4c3c-a572-34b853d2ec54/prototype-commerce.jpg'
   },
   {
-    id: 'art-5',
-    title: 'اتوماسیون تست و CI/CD پیوسته در پروژه‌های بزرگ نرم‌افزاری',
-    category: 'تست و کیفیت',
+    id: '5',
+    title: 'تست خودکار و اتوماسیون CI/CD در پروژه‌های تجاری',
+    summary: 'پیاده‌سازی پایپ‌لاین‌های استقرار پیوسته، تست‌های واحد (Unit) و تست‌های ایزوله End-to-End.',
+    content: 'بدون تست خودکار، انتشار نسخه جدید همواره با استرس همراه است. استفاده از ابزارهای مدرن برای اجرای تست‌ها در هر کامیت.',
+    category: 'testing',
     readTime: '۷ دقیقه',
-    summary: 'ساخت پایپ‌لاین‌های خودکار تست واحد، تست یکپارچگی و استقرار بدون قطعی (Zero-Downtime Deployment).',
-    content: 'استقرار دستی کدهای نرم‌افزاری ریسک خطاهای انسانی را بالا می‌برد. با پیکربندی صحیح ابزارهای CI/CD و تست‌های خودکار، هر کامیت با اطمینان کامل وارد محیط عملیاتی می‌شود.',
-    author: 'مهندسی کیفیت (QA)',
-    date: '۲۰ اسفند ۱۴۰۳',
-    image: '/__l5e/assets-v1/98d8ffa5-5795-43d1-9483-36cf17ba7406/prototype-tech.jpg',
-    impactScore: 91
+    date: '۱۴۰۳/۱۰/۱۵',
+    author: 'مهندس کیفیت',
+    impactScore: 91,
+    image: '/__l5e/assets-v1/223c68d9-64db-4c3c-a572-34b853d2ec54/prototype-commerce.jpg'
   },
   {
-    id: 'art-6',
-    title: 'مدیریت حافظه در زبان‌های سطح بالا: جلوگیری از لیک حافظه در Node.js و Go',
-    category: 'کارایی سیستم',
+    id: '6',
+    title: 'بهینه‌سازی کارایی و مدیریت حافظه در برنامه‌های وب',
+    summary: 'شناسایی و رفع گلوگاه‌های پردازشی، مدیریت بار شبکه و بهینه‌سازی بارگذاری اولیه.',
+    content: 'سرعت بارگذاری و پاسخگویی رابط کاربری تأثیر مستقیم بر تجربه کاربری و رتبه سئو دارد. تحلیل Memory Leaks و بهینه‌سازی رندرینگ.',
+    category: 'performance',
     readTime: '۹ دقیقه',
-    summary: 'شناسایی و رفع Garbage Collection Pauseها و بهینه‌سازی مصرف رم در سرورهای با بار ترافیکی بالا.',
-    content: 'نشتی حافظه به مرور زمان باعث کرش کردن سرورها می‌شود. استفاده از ابزارهای Profiling و بررسی الگوهای ساخت شیء در رم، پایداری سرویس را تضمین می‌کند.',
-    author: 'تیم عملکرد سیستم',
-    date: '۱۵ اسفند ۱۴۰۳',
-    image: '/__l5e/assets-v1/1976ccb6-1d2e-4dd1-8031-88f332e16f8a/prototype-finance.jpg',
-    impactScore: 94
+    date: '۱۴۰۳/۱۰/۱۰',
+    author: 'تیم زیرساخت',
+    impactScore: 93,
+    image: '/__l5e/assets-v1/223c68d9-64db-4c3c-a572-34b853d2ec54/prototype-commerce.jpg'
   }
 ];

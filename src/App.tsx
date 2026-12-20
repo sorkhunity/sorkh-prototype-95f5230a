@@ -868,7 +868,8 @@ export default function App() {
           }}
         />
       )}
-    <ArticlesPage />
-</div>
+
+      {currentView === 'articles' && <ArticlesPage />}
+    </div>
   );
 }
