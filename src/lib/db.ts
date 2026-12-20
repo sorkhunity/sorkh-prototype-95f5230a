@@ -157,17 +157,7 @@ export const auth = {
   },
   loginWithGoogle: async () => {
     if (!currentUser) {
-      currentUser = {
-        id: 'usr_' + Math.random().toString(36).substring(2, 9),
-        name: 'کاربر گوگل',
-        email: 'google.user@example.com',
-        role: 'member',
-        status: 'active',
-        profile: {},
-        created_at: new Date().toISOString(),
-        needsProfile: true
-      };
-      usersList.push(currentUser);
+      currentUser = usersList[0];
     }
     return { user: currentUser };
   },
@@ -179,24 +169,22 @@ export const auth = {
     return { user: currentUser };
   },
   listUsers: async (search?: string) => {
-    let list = [...usersList];
+    let res = usersList;
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+      res = res.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     }
-    return list;
+    return res;
   },
   setUserStatus: async (userId: string, status: 'active' | 'suspended') => {
-    const u = usersList.find(item => item.id === userId);
-    if (u) {
-      u.status = status;
-    }
+    const u = usersList.find(x => x.id === userId);
+    if (u) u.status = status;
     return true;
   },
   purchasePlan: async ({ planId, planName, amount, currency }: { planId: string; planName: string; amount: number; currency: string }) => {
     if (!currentUser) throw new Error('Not logged in');
-    const purchase = {
-      id: 'pur_' + Math.random().toString(36).substring(2, 9),
+    const p = {
+      id: 'pur_' + Math.random().toString(36).substring(2, 8),
       buyer_id: currentUser.id,
       buyer_name: currentUser.name,
       planId,
@@ -206,60 +194,64 @@ export const auth = {
       status: 'pending' as const,
       created_at: new Date().toISOString()
     };
-    purchasesList.unshift(purchase);
+    purchasesList.push(p);
     currentUser.plan = { id: planId, name: planName, status: 'pending', updated_at: new Date().toISOString() };
-    return purchase;
+    return p;
   },
   listPurchases: async () => {
-    if (!currentUser) return [];
-    if (currentUser.role === 'owner') {
-      return purchasesList;
-    }
-    return purchasesList.filter(p => p.buyer_id === currentUser?.id);
+    return purchasesList;
   },
   reviewPurchase: async (purchaseId: string, status: 'approved' | 'rejected', note?: string) => {
-    const p = purchasesList.find(item => item.id === purchaseId);
-    if (p) {
-      p.status = status;
-      if (note) p.note = note;
-      const targetUser = usersList.find(u => u.id === p.buyer_id);
-      if (targetUser) {
-        targetUser.plan = { id: p.planId, name: p.planName, status, updated_at: new Date().toISOString() };
+    const pur = purchasesList.find(p => p.id === purchaseId);
+    if (pur) {
+      pur.status = status;
+      if (note) pur.note = note;
+      const buyer = usersList.find(u => u.id === pur.buyer_id);
+      if (buyer) {
+        buyer.plan = {
+          id: pur.planId,
+          name: pur.planName,
+          status,
+          updated_at: new Date().toISOString()
+        };
       }
     }
     return true;
   },
   listContent: async () => {
-    if (currentUser && currentUser.role === 'owner') {
-      return contentList;
-    }
+    if (currentUser?.role === 'owner') return contentList;
     return contentList.filter(c => c.status === 'published');
   },
-  saveContent: async (data: any) => {
+  saveContent: async (data: { id?: string; kind: string; title: string; body: string; mediaPath?: string; status: 'draft' | 'published' }) => {
     if (data.id) {
       const idx = contentList.findIndex(c => c.id === data.id);
       if (idx !== -1) {
-        contentList[idx] = { ...contentList[idx], ...data, updated_at: new Date().toISOString() };
+        contentList[idx] = {
+          ...contentList[idx],
+          ...data,
+          updated_at: new Date().toISOString()
+        };
         return contentList[idx];
       }
     }
     const newItem = {
-      id: 'cnt_' + Math.random().toString(36).substring(2, 9),
+      id: 'cnt_' + Math.random().toString(36).substring(2, 8),
       ...data,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    contentList.unshift(newItem);
+    contentList.push(newItem);
     return newItem;
   },
-  deleteContent: async (contentId: string) => {
-    contentList = contentList.filter(c => c.id !== contentId);
+  deleteContent: async (id: string) => {
+    contentList = contentList.filter(c => c.id !== id);
     return true;
   },
   uploadMedia: async (file: File) => {
+    const kind = file.type.startsWith('video') ? 'video' : 'image';
     return {
-      path: '/uploads/' + file.name,
-      kind: file.type.startsWith('video') ? 'video' : 'image',
+      path: `media/${file.name}`,
+      kind,
       url: URL.createObjectURL(file),
       name: file.name,
       size: file.size,
