@@ -1,95 +1,7 @@
-// Core DB and Auth wrapper
+// Database core methods and auth helper
 import { InMemoryDatabase } from './dbStorage';
 
 const dbInstance = new InMemoryDatabase();
-
-interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  role: 'owner' | 'admin' | 'member';
-  status: 'active' | 'suspended';
-  profile: Record<string, any>;
-  plan?: {
-    id: string;
-    name: string;
-    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-    updated_at: string;
-  };
-  created_at: string;
-  needsProfile?: boolean;
-}
-
-let currentUser: UserProfile | null = {
-  id: 'usr_owner1',
-  name: 'مدیر کل سیستم',
-  email: 'owner@sorkh.dev',
-  role: 'owner',
-  status: 'active',
-  profile: { companySize: '10-50', preferredService: 'enterprise' },
-  created_at: new Date().toISOString(),
-  plan: { id: 'plan_pro', name: 'حرفه ای', status: 'approved', updated_at: new Date().toISOString() }
-};
-
-let usersList: UserProfile[] = [
-  currentUser,
-  {
-    id: 'usr_member1',
-    name: 'سارا رضایی',
-    email: 'sara@example.com',
-    role: 'member',
-    status: 'active',
-    profile: { companySize: '1-10', preferredService: 'standard' },
-    created_at: new Date().toISOString(),
-    plan: { id: 'plan_starter', name: 'پایه', status: 'approved', updated_at: new Date().toISOString() }
-  }
-];
-
-let purchasesList: Array<{
-  id: string;
-  buyer_id: string;
-  buyer_name: string;
-  planId: string;
-  planName: string;
-  amount: number;
-  currency: string;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  note?: string;
-  created_at: string;
-}> = [
-  {
-    id: 'pur_1',
-    buyer_id: 'usr_member1',
-    buyer_name: 'سارا رضایی',
-    planId: 'plan_starter',
-    planName: 'پایه',
-    amount: 1500000,
-    currency: 'IRT',
-    status: 'approved',
-    created_at: new Date().toISOString()
-  }
-];
-
-let contentList: Array<{
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  mediaPath?: string;
-  status: 'draft' | 'published';
-  created_at: string;
-  updated_at: string;
-}> = [
-  {
-    id: 'cnt_1',
-    kind: 'text',
-    title: 'راهنمای سریع شروع با پلتفرم',
-    body: 'با ابزارهای پیشرفته ما می‌توانید پروژه‌های تجاری خود را به سادگی مدیریت کنید و بازدهی تیم را افزایش دهید.',
-    status: 'published',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  }
-];
 
 export const db = {
   list: (collection: string, opts?: any) => dbInstance.list(collection, opts),
@@ -98,164 +10,68 @@ export const db = {
   insert: (collection: string, data: any) => dbInstance.insert(collection, data),
   update: (collection: string, id: string, patch: any) => dbInstance.update(collection, id, patch),
   remove: (collection: string, id: string) => dbInstance.remove(collection, id),
-  subscribe: (collection: string, cb: (rows: any[]) => void) => dbInstance.subscribe(collection, cb)
+  subscribe: (collection: string, cb: () => void) => dbInstance.subscribe(collection, cb)
 };
 
+// Auth helper object to satisfy auth.me(), auth.login(), etc.
 export const auth = {
-  me: async () => {
-    return {
-      actorId: currentUser ? currentUser.id : null,
-      role: currentUser ? currentUser.role : 'member',
-      user: currentUser
-    };
+  async me(): Promise<{ actorId: string; role: 'owner' | 'admin' | 'member'; user: any | null }> {
+    return dbInstance.getCurrentUser();
   },
-  login: async ({ email, password }: { email: string; password?: string }) => {
-    if (email === 'owner@sorkh.dev') {
-      currentUser = usersList[0];
-    } else {
-      let found = usersList.find(u => u.email === email);
-      if (!found) {
-        found = {
-          id: 'usr_' + Math.random().toString(36).substring(2, 9),
-          name: email.split('@')[0],
-          email,
-          role: 'member',
-          status: 'active',
-          profile: { companySize: '1-10', preferredService: 'standard' },
-          created_at: new Date().toISOString(),
-          needsProfile: false
-        };
-        usersList.push(found);
-      }
-      currentUser = found;
-    }
-    return { user: currentUser };
+
+  async login(credentials: { email: string; password?: string }): Promise<{ user: any }> {
+    return dbInstance.login(credentials);
   },
-  logout: async () => {
-    currentUser = null;
-    return true;
+
+  async loginWithGoogle(): Promise<{ user: any }> {
+    return dbInstance.loginWithGoogle();
   },
-  register: async ({ name, email, password, profile }: { name: string; email: string; password: string; profile?: any }) => {
-    const existing = usersList.find(u => u.email === email);
-    if (existing) {
-      currentUser = existing;
-      return { user: existing };
-    }
-    const newUser: UserProfile = {
-      id: 'usr_' + Math.random().toString(36).substring(2, 9),
-      name,
-      email,
-      role: 'member',
-      status: 'active',
-      profile: profile || { companySize: '1-10', preferredService: 'standard' },
-      created_at: new Date().toISOString(),
-      needsProfile: false
-    };
-    usersList.push(newUser);
-    currentUser = newUser;
-    return { user: newUser };
+
+  async logout(): Promise<void> {
+    return dbInstance.logout();
   },
-  loginWithGoogle: async () => {
-    if (!currentUser) {
-      currentUser = usersList[0];
-    }
-    return { user: currentUser };
+
+  async register(data: { name: string; email: string; password?: string; profile?: any }): Promise<{ user: any }> {
+    return dbInstance.register(data);
   },
-  updateProfile: async ({ name, profile }: { name?: string; profile?: any }) => {
-    if (!currentUser) throw new Error('Not logged in');
-    if (name) currentUser.name = name;
-    if (profile) currentUser.profile = { ...currentUser.profile, ...profile };
-    currentUser.needsProfile = false;
-    return { user: currentUser };
+
+  async updateProfile(patch: { name?: string; profile?: any }): Promise<{ user: any }> {
+    return dbInstance.updateProfile(patch);
   },
-  listUsers: async (search?: string) => {
-    let res = usersList;
-    if (search) {
-      const q = search.toLowerCase();
-      res = res.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-    }
-    return res;
+
+  async listUsers(searchQuery?: string): Promise<any[]> {
+    return dbInstance.listUsers(searchQuery);
   },
-  setUserStatus: async (userId: string, status: 'active' | 'suspended') => {
-    const u = usersList.find(x => x.id === userId);
-    if (u) u.status = status;
-    return true;
+
+  async setUserStatus(userId: string, status: 'active' | 'suspended'): Promise<any> {
+    return dbInstance.setUserStatus(userId, status);
   },
-  purchasePlan: async ({ planId, planName, amount, currency }: { planId: string; planName: string; amount: number; currency: string }) => {
-    if (!currentUser) throw new Error('Not logged in');
-    const p = {
-      id: 'pur_' + Math.random().toString(36).substring(2, 8),
-      buyer_id: currentUser.id,
-      buyer_name: currentUser.name,
-      planId,
-      planName,
-      amount,
-      currency,
-      status: 'pending' as const,
-      created_at: new Date().toISOString()
-    };
-    purchasesList.push(p);
-    currentUser.plan = { id: planId, name: planName, status: 'pending', updated_at: new Date().toISOString() };
-    return p;
+
+  async listPurchases(): Promise<any[]> {
+    return dbInstance.listPurchases();
   },
-  listPurchases: async () => {
-    return purchasesList;
+
+  async purchasePlan(data: { planId: string; planName: string; amount: number; currency: string }): Promise<any> {
+    return dbInstance.purchasePlan(data);
   },
-  reviewPurchase: async (purchaseId: string, status: 'approved' | 'rejected', note?: string) => {
-    const pur = purchasesList.find(p => p.id === purchaseId);
-    if (pur) {
-      pur.status = status;
-      if (note) pur.note = note;
-      const buyer = usersList.find(u => u.id === pur.buyer_id);
-      if (buyer) {
-        buyer.plan = {
-          id: pur.planId,
-          name: pur.planName,
-          status,
-          updated_at: new Date().toISOString()
-        };
-      }
-    }
-    return true;
+
+  async reviewPurchase(purchaseId: string, status: 'approved' | 'rejected', note?: string): Promise<any> {
+    return dbInstance.reviewPurchase(purchaseId, status, note);
   },
-  listContent: async () => {
-    if (currentUser?.role === 'owner') return contentList;
-    return contentList.filter(c => c.status === 'published');
+
+  async listContent(): Promise<any[]> {
+    return dbInstance.listContent();
   },
-  saveContent: async (data: { id?: string; kind: string; title: string; body: string; mediaPath?: string; status: 'draft' | 'published' }) => {
-    if (data.id) {
-      const idx = contentList.findIndex(c => c.id === data.id);
-      if (idx !== -1) {
-        contentList[idx] = {
-          ...contentList[idx],
-          ...data,
-          updated_at: new Date().toISOString()
-        };
-        return contentList[idx];
-      }
-    }
-    const newItem = {
-      id: 'cnt_' + Math.random().toString(36).substring(2, 8),
-      ...data,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    contentList.push(newItem);
-    return newItem;
+
+  async saveContent(data: any): Promise<any> {
+    return dbInstance.saveContent(data);
   },
-  deleteContent: async (id: string) => {
-    contentList = contentList.filter(c => c.id !== id);
-    return true;
+
+  async deleteContent(contentId: string): Promise<boolean> {
+    return dbInstance.deleteContent(contentId);
   },
-  uploadMedia: async (file: File) => {
-    const kind = file.type.startsWith('video') ? 'video' : 'image';
-    return {
-      path: `media/${file.name}`,
-      kind,
-      url: URL.createObjectURL(file),
-      name: file.name,
-      size: file.size,
-      mimeType: file.type
-    };
+
+  async uploadMedia(file: any): Promise<any> {
+    return dbInstance.uploadMedia(file);
   }
 };

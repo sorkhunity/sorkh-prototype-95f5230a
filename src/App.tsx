@@ -41,7 +41,8 @@ export default function App() {
   const [contentBody, setContentBody] = useState('');
   const [contentType, setContentType] = useState<'text' | 'image' | 'video'>('text');
   const [contentMediaFile, setContentMediaFile] = useState<File | null>(null);
-  const [adminSubTab, setAdminSubTab] = useState<'users' | 'purchases' | 'content'>('users');
+  const [adminSubTab, setAdminSubTab] = useState<'users' | 'org_requests' | 'purchases' | 'content'>('users');
+  const [orgRequests, setOrgRequests] = useState<any[]>([]);
   const [adminError, setAdminError] = useState('');
   const [adminSuccess, setAdminSuccess] = useState('');
 
